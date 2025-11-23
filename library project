@@ -1,0 +1,250 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+using namespace std;
+
+struct Book {
+    int id;
+    string title;
+    string author;
+    bool isBorrowed;
+};
+
+// ------------------- Add Book -------------------
+void addBook() {
+    ofstream file("library.txt", ios::app);
+    Book b;
+
+    cout << "Enter Book ID: ";
+    cin >> b.id;
+    cin.ignore();
+
+    cout << "Enter Book Title: ";
+    getline(cin, b.title);
+
+    cout << "Enter Author: ";
+    getline(cin, b.author);
+
+    b.isBorrowed = false;
+
+    file << b.id << "|" << b.title << "|" << b.author << "|" << b.isBorrowed << "\n";
+    file.close();
+
+    cout << "\nBook added successfully!\n";
+}
+
+// ------------------- Show All Books -------------------
+void showBooks() {
+    ifstream file("library.txt");
+    string line;
+
+    cout << "\n----- Available Books -----\n";
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string id, title, author, status;
+
+        getline(ss, id, '|');
+        getline(ss, title, '|');
+        getline(ss, author, '|');
+        getline(ss, status, '|');
+
+        cout << "ID: " << id
+             << " | Title: " << title
+             << " | Author: " << author
+             << " | Borrowed: " << (status == "1" ? "Yes" : "No") 
+             << endl;
+    }
+    file.close();
+}
+
+// ------------------- Search Book -------------------
+void searchBook() {
+    ifstream file("library.txt");
+    string line;
+    int searchID;
+
+    cout << "Enter Book ID to Search: ";
+    cin >> searchID;
+
+    bool found = false;
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string id, title, author, status;
+        getline(ss, id, '|');
+        getline(ss, title, '|');
+        getline(ss, author, '|');
+        getline(ss, status, '|');
+
+        if (stoi(id) == searchID) {
+            cout << "\nBook Found!\n";
+            cout << "ID: " << id << "\nTitle: " << title 
+                 << "\nAuthor: " << author 
+                 << "\nBorrowed: " << (status == "1" ? "Yes" : "No") << endl;
+
+            found = true;
+            break;
+        }
+    }
+
+    if (!found) cout << "Book Not Found!\n";
+
+    file.close();
+}
+
+// ------------------- Borrow Book -------------------
+void borrowBook() {
+    ifstream file("library.txt");
+    ofstream temp("temp.txt");
+
+    int borrowID;
+    cout << "Enter Book ID to Borrow: ";
+    cin >> borrowID;
+
+    bool found = false;
+    string line;
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string id, title, author, status;
+
+        getline(ss, id, '|');
+        getline(ss, title, '|');
+        getline(ss, author, '|');
+        getline(ss, status, '|');
+
+        if (stoi(id) == borrowID) {
+            found = true;
+            if (status == "1") {
+                cout << "Book is already borrowed!\n";
+            } else {
+                cout << "Book Borrowed Successfully!\n";
+                status = "1"; // mark borrowed
+            }
+        }
+
+        temp << id << "|" << title << "|" << author << "|" << status << "\n";
+    }
+
+    file.close();
+    temp.close();
+
+    remove("library.txt");
+    rename("temp.txt", "library.txt");
+
+    if (!found)
+        cout << "Book Not Found!\n";
+}
+
+// ------------------- Return Book -------------------
+void returnBook() {
+    ifstream file("library.txt");
+    ofstream temp("temp.txt");
+
+    int returnID;
+    cout << "Enter Book ID to Return: ";
+    cin >> returnID;
+
+    bool found = false;
+    string line;
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string id, title, author, status;
+
+        getline(ss, id, '|');
+        getline(ss, title, '|');
+        getline(ss, author, '|');
+        getline(ss, status, '|');
+
+        if (stoi(id) == returnID) {
+            found = true;
+            if (status == "0") {
+                cout << "Book was not borrowed!\n";
+            } else {
+                cout << "Book Returned Successfully!\n";
+                status = "0"; // mark returned
+            }
+        }
+
+        temp << id << "|" << title << "|" << author << "|" << status << "\n";
+    }
+
+    file.close();
+    temp.close();
+
+    remove("library.txt");
+    rename("temp.txt", "library.txt");
+
+    if (!found)
+        cout << "Book Not Found!\n";
+}
+
+// ------------------- Delete Book -------------------
+void deleteBook() {
+    ifstream file("library.txt");
+    ofstream temp("temp.txt");
+
+    int deleteID;
+    cout << "Enter Book ID to Delete: ";
+    cin >> deleteID;
+
+    string line;
+    bool found = false;
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        string id;
+        getline(ss, id, '|');
+
+        if (stoi(id) == deleteID) {
+            cout << "Book Deleted Successfully!\n";
+            found = true;
+            continue;  
+        }
+
+        temp << line << "\n";
+    }
+
+    file.close();
+    temp.close();
+
+    remove("library.txt");
+    rename("temp.txt", "library.txt");
+
+    if (!found)
+        cout << "Book Not Found!\n";
+}
+
+// ------------------- MAIN MENU -------------------
+int main() {
+    int choice;
+
+    do {
+        cout << "\n====== Library Management System ======\n";
+        cout << "1. Add Book\n";
+        cout << "2. Show Books\n";
+        cout << "3. Search Book\n";
+        cout << "4. Borrow Book\n";
+        cout << "5. Return Book\n";
+        cout << "6. Delete Book\n";
+        cout << "7. Exit\n";
+        cout << "Enter Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: addBook(); break;
+            case 2: showBooks(); break;
+            case 3: searchBook(); break;
+            case 4: borrowBook(); break;
+            case 5: returnBook(); break;
+            case 6: deleteBook(); break;
+            case 7: cout << "Exiting...\n"; break;
+            default: cout << "Invalid Choice!\n";
+        }
+
+    } while (choice != 7);
+
+    return 0;
+}
